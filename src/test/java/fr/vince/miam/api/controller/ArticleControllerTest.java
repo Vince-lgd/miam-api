@@ -20,8 +20,16 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import fr.vince.miam.api.exception.ArticleIntrouvableException;
 import fr.vince.miam.api.service.ArticleService;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+
+import fr.vince.miam.api.config.SecuriteConfig;
 
 @WebMvcTest(ArticleController.class)
+@Import(SecuriteConfig.class)
+@WithMockUser
 class ArticleControllerTest {
 
     @Autowired
@@ -33,6 +41,7 @@ class ArticleControllerTest {
     @Test
     void ajouter_refuseUnNomVide() throws Exception {
         mockMvc.perform(post("/articles")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"nom": "   "}
@@ -49,7 +58,8 @@ class ArticleControllerTest {
         UUID id = UUID.randomUUID();
         doThrow(new ArticleIntrouvableException(id)).when(service).supprimer(id);
 
-        mockMvc.perform(delete("/articles/" + id))
+        mockMvc.perform(delete("/articles/" + id)
+                .with(csrf()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Article introuvable"));
     }

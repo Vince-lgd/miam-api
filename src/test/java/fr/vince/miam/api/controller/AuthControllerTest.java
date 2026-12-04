@@ -10,18 +10,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import fr.vince.miam.api.config.SecuriteConfig;
 import fr.vince.miam.api.service.AuthService;
 
 @WebMvcTest(AuthController.class)
+@Import(SecuriteConfig.class)
 class AuthControllerTest {
 
     @Autowired
@@ -46,6 +49,7 @@ class AuthControllerTest {
                 new DataIntegrityViolationException("duplicate key value violates unique constraint uk_email"));
 
         mockMvc.perform(post("/auth/inscription")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(inscription("courses du samedi")))
                 .andExpect(status().isConflict())
@@ -56,6 +60,7 @@ class AuthControllerTest {
     @Test
     void inscription_refuseUnMotDePasseTropCourt() throws Exception {
         mockMvc.perform(post("/auth/inscription")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(inscription("court")))
                 .andExpect(status().isBadRequest())
@@ -70,6 +75,7 @@ class AuthControllerTest {
         String motDePasse = "é".repeat(40);
 
         mockMvc.perform(post("/auth/inscription")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(inscription(motDePasse)))
                 .andExpect(status().isBadRequest())
