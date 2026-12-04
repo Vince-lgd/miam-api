@@ -3,6 +3,7 @@ package fr.vince.miam.api.service;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,5 +57,12 @@ public class AuthService {
         utilisateurs.save(utilisateur);
 
         return UtilisateurResponse.depuis(utilisateur);
+    }
+
+    @Transactional(readOnly = true)
+    public UtilisateurResponse utilisateurConnecte(String email) {
+        return utilisateurs.findByEmail(email)
+                .map(UtilisateurResponse::depuis)
+                .orElseThrow(() -> new UsernameNotFoundException("Utilisateur introuvable"));
     }
 }

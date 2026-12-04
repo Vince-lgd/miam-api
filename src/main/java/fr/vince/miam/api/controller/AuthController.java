@@ -44,6 +44,11 @@ public class AuthController {
         jeton.getToken();
     }
 
+    @GetMapping("/moi")
+    public UtilisateurResponse moi(Authentication authentification) {
+        return service.utilisateurConnecte(authentification.getName());
+    }
+
     @PostMapping("/connexion")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void connexion(@Valid @RequestBody ConnexionRequest demande,
