@@ -1,9 +1,13 @@
 package fr.vince.miam.api.service;
 
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import fr.vince.miam.api.dto.ConnexionRequest;
 import fr.vince.miam.api.dto.InscriptionRequest;
 import fr.vince.miam.api.dto.UtilisateurResponse;
 import fr.vince.miam.api.exception.EmailDejaUtiliseException;
@@ -18,12 +22,20 @@ public class AuthService {
     private final UtilisateurRepository utilisateurs;
     private final FoyerRepository foyers;
     private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
 
     public AuthService(UtilisateurRepository utilisateurs, FoyerRepository foyers,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder, AuthenticationManager authenticationManager) {
         this.utilisateurs = utilisateurs;
         this.foyers = foyers;
         this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
+    }
+
+    public Authentication connecter(ConnexionRequest demande) {
+        String email = demande.email().trim().toLowerCase();
+        return authenticationManager.authenticate(
+                UsernamePasswordAuthenticationToken.unauthenticated(email, demande.motDePasse()));
     }
 
     @Transactional

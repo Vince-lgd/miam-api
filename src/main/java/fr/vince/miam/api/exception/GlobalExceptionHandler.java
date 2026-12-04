@@ -13,6 +13,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.security.core.AuthenticationException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -61,6 +62,14 @@ public class GlobalExceptionHandler {
         ProblemDetail probleme = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, "Le corps de la requête est illisible ou contient une valeur inconnue.");
         probleme.setTitle("Requête illisible");
+        return probleme;
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail identifiantsIncorrects(AuthenticationException e) {
+        ProblemDetail probleme = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED, "E-mail ou mot de passe incorrect.");
+        probleme.setTitle("Identifiants incorrects");
         return probleme;
     }
 }
