@@ -72,4 +72,12 @@ public class GlobalExceptionHandler {
         probleme.setTitle("Identifiants incorrects");
         return probleme;
     }
+
+    @ExceptionHandler(TropDeTentativesException.class)
+    public ProblemDetail tropDeTentatives(TropDeTentativesException e) {
+        ProblemDetail probleme = ProblemDetail.forStatusAndDetail(
+                HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+        probleme.setTitle("Trop de tentatives");
+        return probleme;
+    }
 }

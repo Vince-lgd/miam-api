@@ -7,6 +7,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.AuthenticationException;
 
 import fr.vince.miam.api.dto.ConnexionRequest;
 import fr.vince.miam.api.dto.InscriptionRequest;
@@ -24,19 +25,30 @@ public class AuthService {
     private final FoyerRepository foyers;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
+    private final LimiteurConnexion limiteur;
 
     public AuthService(UtilisateurRepository utilisateurs, FoyerRepository foyers,
-            PasswordEncoder passwordEncoder, AuthenticationManager authenticationManager) {
+            PasswordEncoder passwordEncoder, AuthenticationManager authenticationManager,
+            LimiteurConnexion limiteur) {
         this.utilisateurs = utilisateurs;
         this.foyers = foyers;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
+        this.limiteur = limiteur;
     }
 
     public Authentication connecter(ConnexionRequest demande) {
         String email = demande.email().trim().toLowerCase();
-        return authenticationManager.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(email, demande.motDePasse()));
+        limiteur.verifier(email);
+        try {
+            Authentication authentification = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(email, demande.motDePasse()));
+            limiteur.reinitialiser(email);
+            return authentification;
+        } catch (AuthenticationException e) {
+            limiteur.enregistrerEchec(email);
+            throw e;
+        }
     }
 
     @Transactional

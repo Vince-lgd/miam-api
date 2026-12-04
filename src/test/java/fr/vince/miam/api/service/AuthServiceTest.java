@@ -33,6 +33,9 @@ class AuthServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private LimiteurConnexion limiteur;
+
     @InjectMocks
     private AuthService service;
 
