@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -17,9 +18,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
 import fr.vince.miam.api.config.SecuriteConfig;
 import fr.vince.miam.api.service.AuthService;
 
@@ -82,5 +83,31 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.erreurs.motDePasse").value("Le mot de passe est trop long"));
 
         verify(authService, never()).inscrire(any());
+    }
+
+    @Test
+    void connexion_renvoie401SiIdentifiantsIncorrects() throws Exception {
+        when(authService.connecter(any())).thenThrow(new BadCredentialsException("Bad credentials"));
+
+        mockMvc.perform(post("/auth/connexion")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "email": "vince@test.fr",
+                          "motDePasse": "mauvaisMotDePasse"
+                        }
+                        """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.title").value("Identifiants incorrects"))
+                .andExpect(content().string(not(containsString("Bad credentials"))));
+    }
+
+    @Test
+    void moi_refuseUnVisiteurNonConnecte() throws Exception {
+        mockMvc.perform(get("/auth/moi"))
+                .andExpect(status().isUnauthorized());
+
+        verify(authService, never()).utilisateurConnecte(any());
     }
 }
