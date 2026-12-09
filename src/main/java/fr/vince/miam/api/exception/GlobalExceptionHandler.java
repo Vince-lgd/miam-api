@@ -80,4 +80,12 @@ public class GlobalExceptionHandler {
         probleme.setTitle("Trop de tentatives");
         return probleme;
     }
+
+    @ExceptionHandler(CodeInvitationInvalideException.class)
+    public ProblemDetail codeInvitationInvalide(CodeInvitationInvalideException e) {
+        ProblemDetail probleme = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, e.getMessage());
+        probleme.setTitle("Code d'invitation invalide");
+        return probleme;
+    }
 }
