@@ -29,7 +29,7 @@ public class ArticleService {
 
     @Transactional(readOnly = true)
     public List<ArticleResponse> lister(String email) {
-        return articles.findByFoyerId(foyerDe(email).getId()).stream()
+        return articles.findByFoyerIdOrderByNomAsc(foyerDe(email).getId()).stream()
                 .map(ArticleResponse::depuis)
                 .toList();
     }

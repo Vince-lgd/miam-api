@@ -68,7 +68,7 @@ class ArticleServiceTest {
     void lister_neRenvoieQueLesArticlesDuFoyerDeLUtilisateur() {
         Article lait = new Article();
         lait.setNom("Lait");
-        when(repository.findByFoyerId(monFoyer.getId())).thenReturn(List.of(lait));
+        when(repository.findByFoyerIdOrderByNomAsc(monFoyer.getId())).thenReturn(List.of(lait));
 
         List<ArticleResponse> resultat = service.lister(EMAIL);
 

@@ -51,10 +51,10 @@ class ArticleRepositoryTest {
         article("Œufs", nous);
         article("Pain", voisins);
 
-        List<Article> resultat = articles.findByFoyerId(nous.getId());
+        List<Article> resultat = articles.findByFoyerIdOrderByNomAsc(nous.getId());
 
         assertThat(resultat)
                 .extracting(Article::getNom)
-                .containsExactlyInAnyOrder("Lait", "Œufs");
+                .containsExactly("Lait", "Œufs");
     }
 }

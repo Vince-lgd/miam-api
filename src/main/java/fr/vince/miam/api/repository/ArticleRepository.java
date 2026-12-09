@@ -10,7 +10,7 @@ import fr.vince.miam.api.model.Article;
 
 public interface ArticleRepository extends JpaRepository<Article, UUID> {
 
-    List<Article> findByFoyerId(UUID foyerId);
+    List<Article> findByFoyerIdOrderByNomAsc(UUID foyerId);
 
     Optional<Article> findByIdAndFoyerId(UUID id, UUID foyerId);
 
