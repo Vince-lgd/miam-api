@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,24 +31,26 @@ public class ArticleController {
     }
 
     @GetMapping
-    public List<ArticleResponse> lister() {
-        return service.lister();
+    public List<ArticleResponse> lister(Authentication authentification) {
+        return service.lister(authentification.getName());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ArticleResponse ajouter(@Valid @RequestBody ArticleRequest demande) {
-        return service.ajouter(demande);
+    public ArticleResponse ajouter(Authentication authentification,
+            @Valid @RequestBody ArticleRequest demande) {
+        return service.ajouter(authentification.getName(), demande);
     }
 
     @PutMapping("/{id}")
-    public ArticleResponse modifier(@PathVariable UUID id, @Valid @RequestBody ArticleRequest modifications) {
-        return service.modifier(id, modifications);
+    public ArticleResponse modifier(Authentication authentification, @PathVariable UUID id,
+            @Valid @RequestBody ArticleRequest modifications) {
+        return service.modifier(authentification.getName(), id, modifications);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void supprimer(@PathVariable UUID id) {
-        service.supprimer(id);
+    public void supprimer(Authentication authentification, @PathVariable UUID id) {
+        service.supprimer(authentification.getName(), id);
     }
 }

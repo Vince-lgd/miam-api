@@ -34,8 +34,8 @@ public class Article {
     @Enumerated(EnumType.STRING)
     private Categorie categorie = Categorie.AUTRE;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "foyer_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "foyer_id", nullable = false)
     private Foyer foyer;
 
     public UUID getId() {

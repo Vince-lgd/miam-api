@@ -3,50 +3,69 @@ package fr.vince.miam.api.service;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import fr.vince.miam.api.dto.ArticleRequest;
 import fr.vince.miam.api.dto.ArticleResponse;
 import fr.vince.miam.api.exception.ArticleIntrouvableException;
 import fr.vince.miam.api.model.Article;
+import fr.vince.miam.api.model.Foyer;
+import fr.vince.miam.api.model.Utilisateur;
 import fr.vince.miam.api.repository.ArticleRepository;
+import fr.vince.miam.api.repository.UtilisateurRepository;
 
 @Service
 public class ArticleService {
 
-    private final ArticleRepository repository;
+    private final ArticleRepository articles;
+    private final UtilisateurRepository utilisateurs;
 
-    public ArticleService(ArticleRepository repository) {
-        this.repository = repository;
+    public ArticleService(ArticleRepository articles, UtilisateurRepository utilisateurs) {
+        this.articles = articles;
+        this.utilisateurs = utilisateurs;
     }
 
-    public List<ArticleResponse> lister() {
-        return repository.findAll().stream()
+    @Transactional(readOnly = true)
+    public List<ArticleResponse> lister(String email) {
+        return articles.findByFoyerId(foyerDe(email).getId()).stream()
                 .map(ArticleResponse::depuis)
                 .toList();
     }
 
-    public ArticleResponse ajouter(ArticleRequest demande) {
+    @Transactional
+    public ArticleResponse ajouter(String email, ArticleRequest demande) {
         Article article = new Article();
-        appliquer(demande, article);
-        return ArticleResponse.depuis(repository.save(article));
+        article.setFoyer(foyerDe(email));
+        appliquer(article, demande);
+        return ArticleResponse.depuis(articles.save(article));
     }
 
-    public ArticleResponse modifier(UUID id, ArticleRequest demande) {
-        Article article = repository.findById(id)
+    @Transactional
+    public ArticleResponse modifier(String email, UUID id, ArticleRequest modifications) {
+        Article article = trouver(email, id);
+        appliquer(article, modifications);
+        return ArticleResponse.depuis(articles.save(article));
+    }
+
+    @Transactional
+    public void supprimer(String email, UUID id) {
+        articles.delete(trouver(email, id));
+    }
+
+    private Article trouver(String email, UUID id) {
+        return articles.findByIdAndFoyerId(id, foyerDe(email).getId())
                 .orElseThrow(() -> new ArticleIntrouvableException(id));
-        appliquer(demande, article);
-        return ArticleResponse.depuis(repository.save(article));
     }
 
-    public void supprimer(UUID id) {
-        if (!repository.existsById(id)) {
-            throw new ArticleIntrouvableException(id);
-        }
-        repository.deleteById(id);
+    private Foyer foyerDe(String email) {
+        return utilisateurs.findByEmail(email)
+                .map(Utilisateur::getFoyer)
+                .orElseThrow(() -> new UsernameNotFoundException("Utilisateur introuvable"));
     }
 
-    private void appliquer(ArticleRequest demande, Article article) {
+    private void appliquer(Article article, ArticleRequest demande) {
         article.setNom(demande.nom().trim());
         article.setQuantite(demande.quantite());
         article.setAchete(demande.achete());
