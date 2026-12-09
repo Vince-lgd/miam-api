@@ -1,17 +1,20 @@
 package fr.vince.miam.api.service;
 
+import java.time.Instant;
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.core.AuthenticationException;
 
 import fr.vince.miam.api.dto.ConnexionRequest;
 import fr.vince.miam.api.dto.InscriptionRequest;
 import fr.vince.miam.api.dto.UtilisateurResponse;
+import fr.vince.miam.api.exception.CodeInvitationInvalideException;
 import fr.vince.miam.api.exception.EmailDejaUtiliseException;
 import fr.vince.miam.api.model.Foyer;
 import fr.vince.miam.api.model.Utilisateur;
@@ -58,9 +61,10 @@ public class AuthService {
             throw new EmailDejaUtiliseException(email);
         }
 
-        Foyer foyer = new Foyer();
-        foyer.setNom(demande.nomFoyer().trim());
-        foyers.save(foyer);
+        boolean avecCode = demande.codeInvitation() != null && !demande.codeInvitation().isBlank();
+        Foyer foyer = avecCode
+                ? rejoindreFoyer(demande.codeInvitation())
+                : creerFoyer(demande.nomFoyer());
 
         Utilisateur utilisateur = new Utilisateur();
         utilisateur.setEmail(email);
@@ -76,5 +80,22 @@ public class AuthService {
         return utilisateurs.findByEmail(email)
                 .map(UtilisateurResponse::depuis)
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur introuvable"));
+    }
+
+    private Foyer creerFoyer(String nom) {
+        Foyer foyer = new Foyer();
+        foyer.setNom(nom.trim());
+        return foyers.save(foyer);
+    }
+
+    private Foyer rejoindreFoyer(String code) {
+        Foyer foyer = foyers.findByCodeInvitation(code.trim().toUpperCase())
+                .filter(f -> f.getCodeInvitationExpireLe() != null
+                        && Instant.now().isBefore(f.getCodeInvitationExpireLe()))
+                .orElseThrow(CodeInvitationInvalideException::new);
+
+        foyer.setCodeInvitation(null);
+        foyer.setCodeInvitationExpireLe(null);
+        return foyer;
     }
 }

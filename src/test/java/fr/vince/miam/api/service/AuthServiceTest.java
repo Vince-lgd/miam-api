@@ -7,16 +7,23 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import fr.vince.miam.api.dto.InscriptionRequest;
+import fr.vince.miam.api.exception.CodeInvitationInvalideException;
 import fr.vince.miam.api.exception.EmailDejaUtiliseException;
+import fr.vince.miam.api.model.Foyer;
 import fr.vince.miam.api.model.Utilisateur;
 import fr.vince.miam.api.repository.FoyerRepository;
 import fr.vince.miam.api.repository.UtilisateurRepository;
@@ -34,6 +41,9 @@ class AuthServiceTest {
     private PasswordEncoder passwordEncoder;
 
     @Mock
+    private AuthenticationManager authenticationManager;
+
+    @Mock
     private LimiteurConnexion limiteur;
 
     @InjectMocks
@@ -41,8 +51,9 @@ class AuthServiceTest {
 
     @Test
     void inscrire_enregistreLeMotDePasseChiffre() {
-        InscriptionRequest demande = new InscriptionRequest(" Vince@Test.fr ", "motdepasse123", "Notre foyer");
+        InscriptionRequest demande = new InscriptionRequest(" Vince@Test.fr ", "motdepasse123", "Notre foyer", null);
         when(passwordEncoder.encode("motdepasse123")).thenReturn("empreinte-chiffree");
+        when(foyers.save(any(Foyer.class))).thenAnswer(appel -> appel.getArgument(0));
 
         service.inscrire(demande);
 
@@ -56,18 +67,45 @@ class AuthServiceTest {
 
     @Test
     void inscrire_refuseUnEmailDejaUtilise() {
-        // 1. Préparer : une demande d'inscription
-        InscriptionRequest demande = new InscriptionRequest("vince@test.fr", "motdepasse123", "Notre foyer");
-
-        // 2. Programmer le mock : l'e-mail existe déjà
+        InscriptionRequest demande = new InscriptionRequest("vince@test.fr", "motdepasse123", "Notre foyer", null);
         when(utilisateurs.existsByEmail("vince@test.fr")).thenReturn(true);
 
-        // 3. Agir et vérifier : inscrire doit lever l'exception
         assertThatThrownBy(() -> service.inscrire(demande))
                 .isInstanceOf(EmailDejaUtiliseException.class);
 
-        // 4. Vérifier que rien n'a été enregistré
         verify(foyers, never()).save(any());
+        verify(utilisateurs, never()).save(any());
+    }
+
+    @Test
+    void inscrire_rejointLeFoyerAvecUnCodeValide() {
+        Foyer foyerExistant = new Foyer();
+        foyerExistant.setNom("Vincent et Mathilde");
+        foyerExistant.setCodeInvitation("K7MX2QPA");
+        foyerExistant.setCodeInvitationExpireLe(Instant.now().plus(Duration.ofHours(1)));
+        when(foyers.findByCodeInvitation("K7MX2QPA")).thenReturn(Optional.of(foyerExistant));
+
+        service.inscrire(new InscriptionRequest("mathilde@test.fr", "courses du samedi", null, "k7mx2qpa"));
+
+        ArgumentCaptor<Utilisateur> captureur = ArgumentCaptor.forClass(Utilisateur.class);
+        verify(utilisateurs).save(captureur.capture());
+        assertThat(captureur.getValue().getFoyer()).isSameAs(foyerExistant);
+        assertThat(foyerExistant.getCodeInvitation()).isNull();
+        verify(foyers, never()).save(any());
+    }
+
+    @Test
+    void inscrire_refuseUnCodeExpire() {
+        Foyer foyerExistant = new Foyer();
+        foyerExistant.setNom("Vincent et Mathilde");
+        foyerExistant.setCodeInvitation("K7MX2QPA");
+        foyerExistant.setCodeInvitationExpireLe(Instant.now().minus(Duration.ofHours(1)));
+        when(foyers.findByCodeInvitation("K7MX2QPA")).thenReturn(Optional.of(foyerExistant));
+
+        assertThatThrownBy(() -> service.inscrire(
+                new InscriptionRequest("mathilde@test.fr", "courses du samedi", null, "K7MX2QPA")))
+                .isInstanceOf(CodeInvitationInvalideException.class);
+
         verify(utilisateurs, never()).save(any());
     }
 }
