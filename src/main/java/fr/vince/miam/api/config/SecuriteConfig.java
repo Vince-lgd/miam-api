@@ -13,6 +13,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 @Configuration
 public class SecuriteConfig {
@@ -41,6 +42,14 @@ public class SecuriteConfig {
                                 .exceptionHandling(erreurs -> erreurs
                                                 .authenticationEntryPoint(
                                                                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                                .headers(entetes -> entetes
+                                                .contentSecurityPolicy(csp -> csp
+                                                                .policyDirectives(
+                                                                                "default-src 'none'; frame-ancestors 'none'"))
+                                                .referrerPolicy(referrer -> referrer
+                                                                .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                                                .permissionsPolicyHeader(permissions -> permissions
+                                                                .policy("camera=(), microphone=(), geolocation=(), payment=(), usb=()")))
                                 .logout(deconnexion -> deconnexion
                                                 .logoutUrl("/auth/deconnexion")
                                                 .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(
