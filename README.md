@@ -1,5 +1,7 @@
 # miam-api
 
+![CI](https://github.com/Vince-lgd/miam-api/actions/workflows/ci.yml/badge.svg)
+
 API REST de miam, une application de liste de courses partagée par foyer. Chaque utilisateur a son compte, les membres d'un même foyer partagent la même liste, et un foyer ne voit jamais les données d'un autre.
 
 **Démo en ligne : [miam-courses.vercel.app](https://miam-courses.vercel.app)** (créez un compte pour tester : vous aurez votre propre foyer)
